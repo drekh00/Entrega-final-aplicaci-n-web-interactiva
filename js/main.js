@@ -30,10 +30,6 @@ const monitor = new Producto(3, "Monitor", 180000, "Pantallas", 5);
 let productos = [teclado, mouse, monitor];
 let siguienteId = 4;
 
-console.log("Stock inicial del teclado:", teclado.stock);
-teclado.vender(2);
-console.log("Stock del teclado luego de vender 2:", teclado.stock);
-
 function mostrarCatalogo(lista) {
     console.log("=== CATÁLOGO AVX HARDWARE ===");
 
@@ -54,7 +50,7 @@ function mostrarCatalogo(lista) {
     }
 }
 
-function buscarProducto(lista, nombreBuscado) {
+function buscarProductoPorNombre(lista, nombreBuscado) {
     let textoBuscado = nombreBuscado.trim().toLowerCase();
 
     for (let i = 0; i < lista.length; i++) {
@@ -64,6 +60,61 @@ function buscarProducto(lista, nombreBuscado) {
     }
 
     return null;
+}
+
+function buscarPorIdConFind(lista) {
+    let idIngresado = Number(prompt("Ingresá el ID del producto a buscar:"));
+    if (isNaN(idIngresado)) {
+        alert("Ingresá un número de ID válido.");
+    } else {
+        let encontrado = lista.find(function (prod) {
+            return prod.id === idIngresado;
+        });
+
+        if (encontrado) {
+            console.log("Producto encontrado con find:", encontrado);
+            alert(encontrado.nombre + " - $" + encontrado.precio + " (Stock: " + encontrado.stock + ")");
+        } else {
+            alert("No existe un producto con ese ID.");
+        }
+    }
+}
+
+function filtrarPorCategoriaConFilter(lista) {
+    let categoriaIngresada = prompt("Ingresá la categoría a filtrar (ej. Periféricos, Pantallas):");
+    if (categoriaIngresada !== null && categoriaIngresada.trim() !== "") {
+        let textoCategoria = categoriaIngresada.trim().toLowerCase();
+        let filtrados = lista.filter(function (prod) {
+            return prod.categoria.toLowerCase() === textoCategoria;
+        });
+
+        if (filtrados.length > 0) {
+            console.log("Productos filtrados por categoría '" + categoriaIngresada.trim() + "':", filtrados);
+            alert("Se encontraron " + filtrados.length + " producto(s). Mirá el detalle en la consola.");
+        } else {
+            alert("No hay productos en esa categoría.");
+        }
+    } else {
+        alert("Ingresá una categoría válida.");
+    }
+}
+
+function calcularInventarioConReduce(lista) {
+    let totalInventario = lista.reduce(function (acumulador, prod) {
+        return acumulador + (prod.precio * prod.stock);
+    }, 0);
+
+    console.log("Valor total del inventario en stock: $" + totalInventario);
+    alert("Valor total del inventario: $" + totalInventario);
+}
+
+function listarResumenConMap(lista) {
+    let resumen = lista.map(function (prod) {
+        return prod.nombre + " ($" + prod.precio + ") - Stock: " + prod.stock;
+    });
+
+    console.log("Resumen de productos con map:", resumen);
+    alert("Resumen generado en la consola (" + resumen.length + " productos).");
 }
 
 function agregarProducto(lista) {
@@ -97,20 +148,10 @@ function agregarProducto(lista) {
     }
 }
 
-function quitarUltimoProducto(lista) {
-    if (lista.length === 0) {
-        alert("No hay productos para quitar.");
-    } else {
-        let eliminado = lista.pop();
-        console.log("Producto eliminado:", eliminado.nombre);
-        alert("Se eliminó: " + eliminado.nombre);
-    }
-}
-
 function venderProducto(lista) {
     let nombre = prompt("¿Qué producto querés vender?");
     if (nombre !== null) {
-        let encontrado = buscarProducto(lista, nombre);
+        let encontrado = buscarProductoPorNombre(lista, nombre);
 
         if (encontrado === null) {
             alert("No se encontró ese producto.");
@@ -120,7 +161,7 @@ function venderProducto(lista) {
 
             if (vendio) {
                 let total = encontrado.precio * cantidad;
-                console.log("Venta de " + cantidad + "x " + encontrado.nombre + " | Total: $" + total + " | Stock restante: " + encontrado.stock);
+                console.log("Venta realizada: " + cantidad + "x " + encontrado.nombre + " | Total: $" + total + " | Stock restante: " + encontrado.stock);
                 alert("Venta realizada. Total: $" + total + " | Stock restante: " + encontrado.stock);
             }
         }
@@ -135,13 +176,16 @@ while (continuar) {
         "AVX HARDWARE - Elegí una opción:\n" +
         "1. Ver catálogo\n" +
         "2. Buscar producto por nombre\n" +
-        "3. Agregar producto\n" +
-        "4. Quitar último producto\n" +
-        "5. Vender producto\n" +
-        "6. Salir"
+        "3. Buscar producto por ID (find)\n" +
+        "4. Filtrar por categoría (filter)\n" +
+        "5. Calcular valor del inventario (reduce)\n" +
+        "6. Ver resumen en consola (map)\n" +
+        "7. Agregar producto\n" +
+        "8. Vender producto\n" +
+        "9. Salir"
     );
 
-    if (opcion === null || opcion === "6") {
+    if (opcion === null || opcion === "9") {
         continuar = false;
         alert("Gracias por usar AVX Hardware.");
     } else {
@@ -152,7 +196,7 @@ while (continuar) {
             case "2":
                 let nombreBuscado = prompt("Ingresá el nombre del producto:");
                 if (nombreBuscado !== null) {
-                    let prod = buscarProducto(productos, nombreBuscado);
+                    let prod = buscarProductoPorNombre(productos, nombreBuscado);
                     if (prod !== null) {
                         alert(prod.nombre + " - $" + prod.precio + " (Stock: " + prod.stock + ")");
                     } else {
@@ -161,16 +205,25 @@ while (continuar) {
                 }
                 break;
             case "3":
-                agregarProducto(productos);
+                buscarPorIdConFind(productos);
                 break;
             case "4":
-                quitarUltimoProducto(productos);
+                filtrarPorCategoriaConFilter(productos);
                 break;
             case "5":
+                calcularInventarioConReduce(productos);
+                break;
+            case "6":
+                listarResumenConMap(productos);
+                break;
+            case "7":
+                agregarProducto(productos);
+                break;
+            case "8":
                 venderProducto(productos);
                 break;
             default:
-                alert("Opción no válida. Elegí del 1 al 6.");
+                alert("Opción no válida. Elegí del 1 al 9.");
         }
     }
 }
