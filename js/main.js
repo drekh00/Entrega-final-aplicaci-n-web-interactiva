@@ -1,3 +1,6 @@
+const CLAVE_STORAGE_PRODUCTOS = "avx_productos";
+const CLAVE_STORAGE_ID = "avx_siguiente_id";
+
 class Producto {
     constructor(id, nombre, precio, categoria, stock) {
         this.id = id;
@@ -16,13 +19,39 @@ class Producto {
     }
 }
 
-let productos = [
+const productosIniciales = [
     new Producto(1, "Teclado mecánico", 45000, "Periféricos", 10),
     new Producto(2, "Mouse gamer", 20000, "Periféricos", 15),
     new Producto(3, "Monitor", 180000, "Pantallas", 5)
 ];
 
-let siguienteId = 4;
+function cargarProductosDesdeStorage() {
+    const guardadosRaw = localStorage.getItem(CLAVE_STORAGE_PRODUCTOS);
+    const parseados = guardadosRaw ? JSON.parse(guardadosRaw) : null;
+    const listaBase = parseados ?? productosIniciales;
+
+    return listaBase.map(function (item) {
+        const { id, nombre, precio, categoria, stock } = item ?? {};
+        return new Producto(id, nombre, precio, categoria, stock);
+    });
+}
+
+function cargarSiguienteIdDesdeStorage(listaActual) {
+    const idGuardado = localStorage.getItem(CLAVE_STORAGE_ID);
+    const idNumero = idGuardado ? Number(idGuardado) : null;
+    const maxId = listaActual.reduce(function (max, prod) {
+        return prod.id > max ? prod.id : max;
+    }, 0);
+    return idNumero ?? (maxId + 1);
+}
+
+let productos = cargarProductosDesdeStorage();
+let siguienteId = cargarSiguienteIdDesdeStorage(productos);
+
+function guardarEstadoEnStorage() {
+    localStorage.setItem(CLAVE_STORAGE_PRODUCTOS, JSON.stringify(productos));
+    localStorage.setItem(CLAVE_STORAGE_ID, String(siguienteId));
+}
 
 const formulario = document.querySelector("#form-producto");
 const inputNombre = document.querySelector("#input-nombre");
@@ -35,23 +64,20 @@ const mensajeFeedback = document.querySelector("#mensaje-feedback");
 
 function mostrarMensaje(texto, tipo) {
     mensajeFeedback.textContent = texto;
-    mensajeFeedback.className = "feedback";
-    if (tipo) {
-        mensajeFeedback.classList.add(tipo);
-    }
+    mensajeFeedback.className = tipo ? `feedback ${tipo}` : "feedback";
 }
 
 function obtenerProductosFiltrados() {
-    const consulta = inputBuscar.value.trim().toLowerCase();
-    if (consulta === "") {
-        return productos;
-    }
-    return productos.filter(function (prod) {
-        return (
-            prod.nombre.toLowerCase().includes(consulta) ||
-            prod.categoria.toLowerCase().includes(consulta)
-        );
-    });
+    const consulta = (inputBuscar?.value ?? "").trim().toLowerCase();
+    return consulta === ""
+        ? productos
+        : productos.filter(function (prod) {
+            const { nombre, categoria } = prod;
+            return (
+                nombre.toLowerCase().includes(consulta) ||
+                categoria.toLowerCase().includes(consulta)
+            );
+        });
 }
 
 function renderizarProductos() {
@@ -64,16 +90,18 @@ function renderizarProductos() {
     }
 
     listaVisible.forEach(function (prod) {
+        const { id, nombre, precio, categoria, stock } = prod;
+        const estadoStock = stock > 0 ? `Stock: ${stock}` : "Sin stock";
         const tarjeta = document.createElement("article");
         tarjeta.className = "item-producto";
         tarjeta.innerHTML = `
             <div>
-                <h3>${prod.nombre}</h3>
-                <p>Categoría: ${prod.categoria} · Precio: $${prod.precio} · Stock: ${prod.stock}</p>
+                <h3>${nombre}</h3>
+                <p>Categoría: ${categoria} · Precio: $${precio} · ${estadoStock}</p>
             </div>
             <div class="acciones">
-                <button type="button" class="btn btn-vender" data-accion="vender" data-id="${prod.id}">Vender 1</button>
-                <button type="button" class="btn btn-eliminar" data-accion="eliminar" data-id="${prod.id}">Eliminar</button>
+                <button type="button" class="btn btn-vender" data-accion="vender" data-id="${id}">Vender 1</button>
+                <button type="button" class="btn btn-eliminar" data-accion="eliminar" data-id="${id}">Eliminar</button>
             </div>
         `;
         contenedorProductos.appendChild(tarjeta);
@@ -97,19 +125,19 @@ formulario.addEventListener("submit", function (evento) {
     productos.push(nuevoProducto);
     siguienteId++;
 
+    guardarEstadoEnStorage();
     formulario.reset();
     renderizarProductos();
-    mostrarMensaje(`Se agregó "${nuevoProducto.nombre}" al catálogo.`, "exito");
+    mostrarMensaje(`Se agregó "${nuevoProducto.nombre}" al catálogo y se guardó en Storage.`, "exito");
 });
 
 inputBuscar.addEventListener("keyup", function () {
     renderizarProductos();
     const texto = inputBuscar.value.trim();
-    if (texto === "") {
-        mostrarMensaje("Mostrando todos los productos del catálogo.");
-    } else {
-        mostrarMensaje(`Filtrando por "${texto}".`);
-    }
+    const mensaje = texto === ""
+        ? "Mostrando todos los productos del catálogo."
+        : `Filtrando por "${texto}".`;
+    mostrarMensaje(mensaje);
 });
 
 contenedorProductos.addEventListener("click", function (evento) {
@@ -128,13 +156,16 @@ contenedorProductos.addEventListener("click", function (evento) {
         return;
     }
 
+    const { nombre } = productoEncontrado;
+
     if (accion === "vender") {
         const vendio = productoEncontrado.venderUnidad();
         if (vendio) {
+            guardarEstadoEnStorage();
             renderizarProductos();
-            mostrarMensaje(`Vendiste 1 unidad de "${productoEncontrado.nombre}". Stock restante: ${productoEncontrado.stock}.`, "exito");
+            mostrarMensaje(`Vendiste 1 unidad de "${nombre}". Stock restante: ${productoEncontrado.stock}.`, "exito");
         } else {
-            mostrarMensaje(`Sin stock disponible para "${productoEncontrado.nombre}".`, "error");
+            mostrarMensaje(`Sin stock disponible para "${nombre}".`, "error");
         }
     }
 
@@ -142,8 +173,9 @@ contenedorProductos.addEventListener("click", function (evento) {
         productos = productos.filter(function (prod) {
             return prod.id !== idProducto;
         });
+        guardarEstadoEnStorage();
         renderizarProductos();
-        mostrarMensaje(`Se eliminó "${productoEncontrado.nombre}" del catálogo.`, "exito");
+        mostrarMensaje(`Se eliminó "${nombre}" del catálogo y del Storage.`, "exito");
     }
 });
 
