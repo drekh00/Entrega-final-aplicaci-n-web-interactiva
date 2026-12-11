@@ -3,52 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AVX Hardware - Simulador Asincrónico</title>
+    <title>AVX Hardware — Simulador de Compra</title>
     <link rel="stylesheet" href="css/style.css" />
-    <script src="js/main.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="js/storage.js" defer></script>
+    <script src="js/ui.js" defer></script>
+    <script src="js/app.js" defer></script>
 </head>
 <body>
-    <main class="contenedor">
-        <header class="encabezado">
-            <h1>AVX Hardware</h1>
-            <p>Gestión dinámica de catálogo con DOM, Storage y Asincronismo</p>
-            <div id="aviso-asincrono" class="aviso-async" role="status">Conectando con el sistema de avisos...</div>
-        </header>
-
-        <section class="panel">
-            <h2>Agregar producto</h2>
-            <form id="form-producto" class="formulario">
-                <div class="campo">
-                    <label for="input-nombre">Nombre</label>
-                    <input type="text" id="input-nombre" placeholder="Ej. Placa de video">
-                </div>
-                <div class="campo">
-                    <label for="input-precio">Precio ($)</label>
-                    <input type="number" id="input-precio" placeholder="Ej. 250000" min="1">
-                </div>
-                <div class="campo">
-                    <label for="input-categoria">Categoría</label>
-                    <input type="text" id="input-categoria" placeholder="Ej. Componentes">
-                </div>
-                <div class="campo">
-                    <label for="input-stock">Stock</label>
-                    <input type="number" id="input-stock" placeholder="Ej. 8" min="0">
-                </div>
-                <button type="submit" id="btn-agregar" class="btn btn-primario">+ Agregar</button>
-            </form>
-        </section>
-
-        <section class="panel">
-            <div class="barra-superior">
-                <h2>Catálogo de productos</h2>
-                <div class="controles-catalogo">
-                    <input type="text" id="input-buscar" class="buscador" placeholder="Buscar por nombre o categoría...">
-                    <button type="button" id="btn-recargar-catalogo" class="btn btn-secundario">Sincronizar catálogo</button>
+    <main class="layout">
+        <header class="hero">
+            <div class="marca-hero">
+                <img src="./assets/logo.svg" alt="Logo de AVX Hardware" class="logo-marca">
+                <div>
+                    <h1>AVX Hardware</h1>
+                    <p>Simulador comercial de hardware con catálogo persistente, carrito y confirmación de pedido</p>
                 </div>
             </div>
-            <div id="mensaje-feedback" class="feedback" role="status">Iniciando simulador...</div>
-            <div id="contenedor-productos" class="lista-productos"></div>
-        </section>
+            <div id="estado-conexion" class="badge-estado" role="status">Cargando catálogo…</div>
+        </header>
+
+        <div class="grid-principal">
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Catálogo disponible</h2>
+                    <div class="filtros">
+                        <input type="text" id="buscador-productos" placeholder="Buscar producto o categoría...">
+                        <button type="button" id="btn-recargar-json" class="btn btn-secundario">Recargar JSON</button>
+                    </div>
+                </div>
+                <div id="lista-productos" class="lista-productos"></div>
+            </section>
+
+            <aside class="panel carrito-panel">
+                <div class="panel-header">
+                    <h2>Carrito de compra</h2>
+                    <button type="button" id="btn-vaciar-carrito" class="btn btn-peligro-outline">Vaciar</button>
+                </div>
+                <div id="items-carrito" class="items-carrito"></div>
+                <div class="resumen-carrito">
+                    <div class="fila-resumen">
+                        <span>Unidades totales:</span>
+                        <strong id="total-unidades">0</strong>
+                    </div>
+                    <div class="fila-resumen total-destacado">
+                        <span>Total a pagar:</span>
+                        <strong id="total-importe">$0</strong>
+                    </div>
+                    <button type="button" id="btn-confirmar-compra" class="btn btn-primario btn-bloque">Confirmar compra</button>
+                </div>
+            </aside>
+        </div>
     </main>
 </body>
 </html>

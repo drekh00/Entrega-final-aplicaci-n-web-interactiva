@@ -1,23 +1,30 @@
 [
   {
     "id": 1,
-    "nombre": "Teclado mecánico",
+    "nombre": "Teclado Mecánico AVX K70",
     "precio": 45000,
     "categoria": "Periféricos",
     "stock": 12
   },
   {
     "id": 2,
-    "nombre": "Mouse inalámbrico",
+    "nombre": "Mouse Inalámbrico AVX Pro",
     "precio": 22000,
     "categoria": "Periféricos",
     "stock": 30
   },
   {
     "id": 3,
-    "nombre": "Monitor 24''",
+    "nombre": "Monitor Gamer 24'' 165Hz",
     "precio": 180000,
     "categoria": "Pantallas",
     "stock": 5
+  },
+  {
+    "id": 4,
+    "nombre": "Placa de Video RTX 12GB",
+    "precio": 490000,
+    "categoria": "Componentes",
+    "stock": 4
   }
 ]
