@@ -3,15 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AVX Hardware - Simulador DOM</title>
-    <link rel="stylesheet" href="./css/style.css">
-    <script src="./js/main.js" defer></script>
+    <title>AVX Hardware - Simulador Asincrónico</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/main.js" defer></script>
 </head>
 <body>
     <main class="contenedor">
         <header class="encabezado">
             <h1>AVX Hardware</h1>
-            <p>Gestión dinámica de catálogo con DOM y eventos</p>
+            <p>Gestión dinámica de catálogo con DOM, Storage y Asincronismo</p>
+            <div id="aviso-asincrono" class="aviso-async" role="status">Conectando con el sistema de avisos...</div>
         </header>
 
         <section class="panel">
@@ -40,9 +41,12 @@
         <section class="panel">
             <div class="barra-superior">
                 <h2>Catálogo de productos</h2>
-                <input type="text" id="input-buscar" class="buscador" placeholder="Buscar por nombre o categoría...">
+                <div class="controles-catalogo">
+                    <input type="text" id="input-buscar" class="buscador" placeholder="Buscar por nombre o categoría...">
+                    <button type="button" id="btn-recargar-catalogo" class="btn btn-secundario">Sincronizar catálogo</button>
+                </div>
             </div>
-            <div id="mensaje-feedback" class="feedback" role="status">Listo para operar en el catálogo.</div>
+            <div id="mensaje-feedback" class="feedback" role="status">Iniciando simulador...</div>
             <div id="contenedor-productos" class="lista-productos"></div>
         </section>
     </main>

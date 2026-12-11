@@ -31,6 +31,16 @@ body {
     margin-top: 6px;
 }
 
+.aviso-async {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: rgba(15, 23, 42, 0.75);
+    border: 1px solid #60a5fa;
+    color: #e0f2fe;
+    font-size: 0.88rem;
+}
+
 .panel {
     background-color: #1f2937;
     padding: 20px 24px;
@@ -88,8 +98,14 @@ input:focus {
     margin-bottom: 0;
 }
 
+.controles-catalogo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .buscador {
-    min-width: 240px;
+    min-width: 220px;
 }
 
 .feedback {
@@ -154,6 +170,11 @@ input:focus {
     font-size: 0.88rem;
 }
 
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 .btn-primario {
     background-color: #2563eb;
     color: #ffffff;
@@ -161,6 +182,16 @@ input:focus {
 
 .btn-primario:hover {
     background-color: #1d4ed8;
+}
+
+.btn-secundario {
+    background-color: #374151;
+    color: #f9fafb;
+    border: 1px solid #6b7280;
+}
+
+.btn-secundario:hover {
+    background-color: #4b5563;
 }
 
 .btn-vender {
