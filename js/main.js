@@ -1,5 +1,6 @@
-const CLAVE_STORAGE_PRODUCTOS = "avx_productos";
-const CLAVE_STORAGE_ID = "avx_siguiente_id";
+const RUTA_JSON_LOCAL = "./data.json";
+const CLAVE_STORAGE_PRODUCTOS = "avx_productos_v10";
+const CLAVE_STORAGE_ID = "avx_siguiente_id_v10";
 
 class Producto {
     constructor(id, nombre, precio, categoria, stock) {
@@ -19,15 +20,9 @@ class Producto {
     }
 }
 
-const catalogoBaseAVX = [
-    new Producto(1, "Teclado mecánico", 45000, "Periféricos", 10),
-    new Producto(2, "Mouse gamer", 20000, "Periféricos", 15),
-    new Producto(3, "Monitor", 180000, "Pantallas", 5)
-];
-
 let productos = [];
 let siguienteId = 4;
-let cargandoOperacion = false;
+let peticionEnCurso = false;
 
 const formulario = document.querySelector("#form-producto");
 const inputNombre = document.querySelector("#input-nombre");
@@ -40,6 +35,19 @@ const contenedorProductos = document.querySelector("#contenedor-productos");
 const mensajeFeedback = document.querySelector("#mensaje-feedback");
 const avisoAsincrono = document.querySelector("#aviso-asincrono");
 
+function notificarUsuario(titulo, texto, icono) {
+    if (window.Swal) {
+        Swal.fire({
+            title: titulo,
+            text: texto,
+            icon: icono,
+            confirmButtonText: "Aceptar",
+            background: "#1f2937",
+            color: "#f9fafb"
+        });
+    }
+}
+
 function mostrarMensaje(texto, tipo) {
     mensajeFeedback.textContent = texto;
     mensajeFeedback.className = tipo ? `feedback ${tipo}` : "feedback";
@@ -51,43 +59,41 @@ function guardarEstadoEnStorage() {
 }
 
 function calcularSiguienteId(listaActual) {
-    const idGuardado = localStorage.getItem(CLAVE_STORAGE_ID);
-    const idNumero = idGuardado ? Number(idGuardado) : null;
     const maxId = listaActual.reduce(function (max, prod) {
-        return prod.id > max ? prod.id : max;
+        const idNum = Number(prod.id ?? 0);
+        return idNum > max ? idNum : max;
     }, 0);
-    return idNumero ?? (maxId + 1);
+    return maxId + 1;
 }
 
-function obtenerCatalogoRemoto(forzarBase) {
-    return new Promise(function (resolve, reject) {
-        setTimeout(function () {
-            try {
-                const guardadosRaw = localStorage.getItem(CLAVE_STORAGE_PRODUCTOS);
-                const parseados = !forzarBase && guardadosRaw ? JSON.parse(guardadosRaw) : null;
-                const origen = parseados ?? catalogoBaseAVX;
-
-                if (!Array.isArray(origen)) {
-                    reject(new Error("Formato de catálogo inválido"));
-                    return;
-                }
-
-                const instanciaProductos = origen.map(function (item) {
-                    const { id, nombre, precio, categoria, stock } = item ?? {};
-                    return new Producto(id, nombre, precio, categoria, stock);
-                });
-
-                resolve(instanciaProductos);
-            } catch (error) {
-                reject(error);
-            }
-        }, 900);
+function mapearAProductos(listaCruda) {
+    return listaCruda.map(function (item, indice) {
+        const { id, nombre, precio, categoria, stock } = item ?? {};
+        return new Producto(
+            id ?? (indice + 1),
+            nombre ?? "Producto sin nombre",
+            Number(precio ?? 0),
+            categoria ?? "General",
+            Number(stock ?? 0)
+        );
     });
+}
+
+async function solicitarCatalogoJSON() {
+    const respuesta = await fetch(RUTA_JSON_LOCAL);
+    if (!respuesta.ok) {
+        throw new Error(`Error HTTP ${respuesta.status}`);
+    }
+    const datos = await respuesta.json();
+    if (!Array.isArray(datos)) {
+        throw new Error("El JSON recibido no es un array válido");
+    }
+    return mapearAProductos(datos);
 }
 
 function programarAvisoDeEntrada() {
     setTimeout(function () {
-        avisoAsincrono.textContent = "Aviso AVX Hardware: revisá el stock antes de confirmar despachos del día.";
+        avisoAsincrono.textContent = "AVX Hardware: catálogo sincronizado con data.json y listo para operar.";
     }, 2500);
 }
 
@@ -132,23 +138,40 @@ function renderizarProductos() {
     });
 }
 
-async function inicializarCatalogo(forzarBase) {
-    cargandoOperacion = true;
+async function cargarCatalogoInicial(forzarDesdeJson, mostrarAlertaExito) {
+    peticionEnCurso = true;
     btnRecargarCatalogo.disabled = true;
-    mostrarMensaje("Cargando productos del catálogo...");
+    mensajeFeedback.style.display = "block";
+    mostrarMensaje("Cargando productos…");
 
     try {
-        const datosCargados = await obtenerCatalogoRemoto(Boolean(forzarBase));
-        productos = datosCargados;
-        siguienteId = calcularSiguienteId(productos);
-        guardarEstadoEnStorage();
+        const guardadosRaw = localStorage.getItem(CLAVE_STORAGE_PRODUCTOS);
+        const tieneGuardados = !forzarDesdeJson && guardadosRaw;
+
+        if (tieneGuardados) {
+            const parseados = JSON.parse(guardadosRaw);
+            productos = Array.isArray(parseados) ? mapearAProductos(parseados) : await solicitarCatalogoJSON();
+            const idGuardado = Number(localStorage.getItem(CLAVE_STORAGE_ID));
+            siguienteId = idGuardado > 0 ? idGuardado : calcularSiguienteId(productos);
+        } else {
+            productos = await solicitarCatalogoJSON();
+            siguienteId = calcularSiguienteId(productos);
+            guardarEstadoEnStorage();
+        }
+
         renderizarProductos();
-        mostrarMensaje(`${productos.length} productos cargados correctamente.`, "exito");
+        mostrarMensaje(`${productos.length} productos disponibles en el catálogo.`, "exito");
+
+        if (mostrarAlertaExito) {
+            notificarUsuario("Catálogo actualizado", "Productos cargados con éxito desde data.json.", "success");
+        }
     } catch (error) {
-        mostrarMensaje("No se pudo procesar la operación, intentá de nuevo.", "error");
+        mostrarMensaje("Error al cargar los productos del catálogo.", "error");
+        notificarUsuario("Error de carga", "No se pudieron obtener los productos. Revisá el archivo data.json o tu servidor local.", "error");
     } finally {
-        cargandoOperacion = false;
+        peticionEnCurso = false;
         btnRecargarCatalogo.disabled = false;
+        mensajeFeedback.style.display = "none";
     }
 }
 
@@ -162,7 +185,7 @@ formulario.addEventListener("submit", function (evento) {
         const stock = Number(inputStock.value);
 
         if (nombre === "" || categoria === "" || isNaN(precio) || precio <= 0 || isNaN(stock) || stock < 0) {
-            mostrarMensaje("Completá nombre, categoría, precio mayor a 0 y stock válido.", "error");
+            notificarUsuario("Datos incompletos", "Completá nombre, categoría, precio mayor a 0 y stock válido.", "warning");
             return;
         }
 
@@ -173,9 +196,9 @@ formulario.addEventListener("submit", function (evento) {
         guardarEstadoEnStorage();
         formulario.reset();
         renderizarProductos();
-        mostrarMensaje(`Se agregó "${nuevoProducto.nombre}" al catálogo.`, "exito");
+        notificarUsuario("Producto agregado", `"${nuevoProducto.nombre}" se sumó al catálogo.`, "success");
     } catch (error) {
-        mostrarMensaje("No se pudo procesar la operación, intentá de nuevo.", "error");
+        notificarUsuario("Error", "No se pudo agregar el producto. Intentá de nuevo.", "error");
     } finally {
         inputNombre.focus();
     }
@@ -183,16 +206,11 @@ formulario.addEventListener("submit", function (evento) {
 
 inputBuscar.addEventListener("keyup", function () {
     renderizarProductos();
-    const texto = inputBuscar.value.trim();
-    const mensaje = texto === ""
-        ? "Mostrando todos los productos del catálogo."
-        : `Filtrando por "${texto}".`;
-    mostrarMensaje(mensaje);
 });
 
 btnRecargarCatalogo.addEventListener("click", function () {
-    if (!cargandoOperacion) {
-        inicializarCatalogo(true);
+    if (!peticionEnCurso) {
+        cargarCatalogoInicial(true, true);
     }
 });
 
@@ -220,9 +238,9 @@ contenedorProductos.addEventListener("click", function (evento) {
             if (vendio) {
                 guardarEstadoEnStorage();
                 renderizarProductos();
-                mostrarMensaje(`Vendiste 1 unidad de "${nombre}". Stock restante: ${productoEncontrado.stock}.`, "exito");
+                notificarUsuario("Venta registrada", `Vendiste 1 unidad de "${nombre}". Stock restante: ${productoEncontrado.stock}.`, "success");
             } else {
-                mostrarMensaje(`Sin stock disponible para "${nombre}".`, "error");
+                notificarUsuario("Sin stock", `No quedan unidades disponibles de "${nombre}".`, "error");
             }
         }
 
@@ -232,12 +250,12 @@ contenedorProductos.addEventListener("click", function (evento) {
             });
             guardarEstadoEnStorage();
             renderizarProductos();
-            mostrarMensaje(`Se eliminó "${nombre}" del catálogo.`, "exito");
+            notificarUsuario("Producto eliminado", `Se quitó "${nombre}" del catálogo.`, "info");
         }
     } catch (error) {
-        mostrarMensaje("No se pudo procesar la operación, intentá de nuevo.", "error");
+        notificarUsuario("Error en la operación", "No se pudo procesar la acción. Intentá de nuevo.", "error");
     }
 });
 
 programarAvisoDeEntrada();
-inicializarCatalogo(false);
+cargarCatalogoInicial(false, false);

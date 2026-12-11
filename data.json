@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "nombre": "Teclado mecánico",
+    "precio": 45000,
+    "categoria": "Periféricos",
+    "stock": 12
+  },
+  {
+    "id": 2,
+    "nombre": "Mouse inalámbrico",
+    "precio": 22000,
+    "categoria": "Periféricos",
+    "stock": 30
+  },
+  {
+    "id": 3,
+    "nombre": "Monitor 24''",
+    "precio": 180000,
+    "categoria": "Pantallas",
+    "stock": 5
+  }
+]
